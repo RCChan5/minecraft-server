@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Our Minecraft Server</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root {
+    --bg: #14161a; --panel: #1d2026; --line: #2c3038; --text: #e8e9ec; --muted: #9aa0aa;
+    --green: #4cc26a; --amber: #e3b341; --red: #e5534b; --blue: #6cb6ff; --accent: #5fbf55;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  main { max-width: 720px; margin: 0 auto; padding: 28px 18px 60px; }
+  h1 { font-size: 28px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 0 0 12px; }
+  p { margin: 0 0 10px; }
+  .sub { color: var(--muted); margin-bottom: 22px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px; margin-bottom: 16px; }
+  .status { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+  .dot { width: 14px; height: 14px; border-radius: 50%; background: var(--muted); flex: none; }
+  .dot.green { background: var(--green); box-shadow: 0 0 10px var(--green); }
+  .dot.amber { background: var(--amber); }
+  .dot.blue { background: var(--blue); }
+  .dot.red { background: var(--red); }
+  .big { font-size: 20px; font-weight: 600; }
+  .muted { color: var(--muted); font-size: 14px; }
+  .addr { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 6px 0 4px; }
+  code.addr-text { font-size: 17px; background: #0e1013; border: 1px solid var(--line); padding: 8px 12px; border-radius: 8px; user-select: all; }
+  button, .btn { font: inherit; border: 0; border-radius: 8px; padding: 9px 14px; cursor: pointer;
+    background: var(--accent); color: #0b1a09; font-weight: 600; text-decoration: none; display: inline-block; }
+  button.secondary, .btn.secondary { background: #2c3038; color: var(--text); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  label { display: block; font-size: 14px; color: var(--muted); margin: 10px 0 4px; }
+  input { font: inherit; width: 100%; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--line); background: #0e1013; color: var(--text); }
+  form button { margin-top: 14px; }
+  .msg { margin-top: 12px; padding: 10px 12px; border-radius: 8px; display: none; }
+  .msg.show { display: block; }
+  .msg.ok { background: #16301d; border: 1px solid #2c5a37; }
+  .msg.err { background: #3a1a1a; border: 1px solid #6a2a2a; }
+  .msg.wait { background: #2a2614; border: 1px solid #5a4f22; }
+  .packs { display: grid; gap: 10px; }
+  .pack { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: flex; justify-content: space-between; gap: 12px; align-items: center; flex-wrap: wrap; }
+  .pack.loaded { border-color: var(--accent); }
+  .pack .name { font-weight: 600; }
+  .tag { font-size: 12px; background: var(--accent); color: #0b1a09; border-radius: 99px; padding: 2px 8px; margin-left: 6px; font-weight: 700; }
+  .pack .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  ol { margin: 0; padding-left: 20px; }
+  li { margin-bottom: 6px; }
+  footer { color: var(--muted); font-size: 13px; text-align: center; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Our Minecraft Server</h1>
+  <p class="sub">A modded server that sleeps when nobody is playing and wakes up when you join.</p>
+
+  <section aria-live="polite">
+    <div class="status">
+      <div id="dot" class="dot"></div>
+      <div>
+        <div id="state" class="big">Checking...</div>
+        <div id="detail" class="muted"></div>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Join</h2>
+    <p>Server address:</p>
+    <div class="addr">
+      <code class="addr-text" id="addr">cheerleader-helicopter.tun.ply.gg</code>
+      <button class="secondary" id="copy" type="button">Copy</button>
+    </div>
+    <p class="muted" id="needpack">You need the modpack that's loaded right now, the same version. See the packs below.</p>
+  </section>
+
+  <section>
+    <h2>How joining works</h2>
+    <ol>
+      <li><b>Asleep:</b> the server is off to save power. Join once to wake it. You'll be kicked with "Server is starting". Wait about a minute and join again.</li>
+      <li><b>Napping:</b> nobody played for 10 minutes, so it's paused. Just join, it wakes in a couple of seconds.</li>
+      <li><b>Online:</b> join normally.</li>
+    </ol>
+    <p class="muted" style="margin-top:10px">After 6 hours of napping it goes fully to sleep again.</p>
+  </section>
+
+  <section>
+    <h2>Get on the whitelist</h2>
+    <p>Only players on the list can join. Ask in Discord for the invite code.</p>
+    <form id="wl">
+      <label for="name">Minecraft name (Java Edition)</label>
+      <input id="name" name="name" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="16" required pattern="[A-Za-z0-9_]{3,16}">
+      <label for="code">Invite code</label>
+      <input id="code" name="code" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="64" required>
+      <button type="submit" id="wlbtn">Add me</button>
+    </form>
+    <div id="wlmsg" class="msg"></div>
+  </section>
+
+  <section>
+    <h2>Modpacks</h2>
+    <p class="muted">Only one pack runs at a time, always at the same address. Anyone can switch packs, but only while nobody is playing.</p>
+    <div id="packs" class="packs"><div class="muted">Loading...</div></div>
+    <div id="ctlmsg" class="msg"></div>
+  </section>
+
+  <footer>Runs on a home computer. Be nice to it.</footer>
+</main>
+
+<script>
+const API = "https://mc-home-server.mc-home-site-worker.workers.dev";
+const $ = (id) => document.getElementById(id);
+let last = null;
+let busy = false;
+
+const STATES = {
+  asleep:   ["blue",  "Asleep", "Join once to wake it, then rejoin after about a minute."],
+  napping:  ["amber", "Napping", "Just join, it wakes in a couple of seconds."],
+  starting: ["amber", "Starting up", "Give it a minute, then join."],
+  online:   ["green", "Online", ""],
+  off:      ["red",   "Off", "The server isn't listening right now."],
+};
+
+function show(el, kind, text) {
+  el.className = "msg show " + kind;
+  el.textContent = text;
+}
+
+async function api(path, opts) {
+  const r = await fetch(API + path, opts);
+  let d = {};
+  try { d = await r.json(); } catch {}
+  return d;
+}
+
+function render(s) {
+  last = s;
+  const dot = $("dot"), st = $("state"), det = $("detail");
+  if (!s.mac_online || !s.server) {
+    dot.className = "dot red";
+    st.textContent = "Server computer offline";
+    det.textContent = "The computer the server runs on isn't reachable right now. Try later.";
+  } else {
+    const srv = s.server;
+    const [color, word, hint] = STATES[srv.state] || ["", srv.state, ""];
+    dot.className = "dot " + color;
+    st.textContent = `${word}: ${srv.name}`;
+    let d = hint;
+    if (srv.state === "online") d = srv.players === 1 ? "1 player online" : `${srv.players} players online`;
+    if (s.switch_pending) d = s.switch_pending.kind === "load" ? "Switching packs right now..." : "Stopping right now...";
+    det.textContent = d;
+  }
+  renderPacks(s);
+}
+
+function renderPacks(s) {
+  const box = $("packs");
+  box.innerHTML = "";
+  if (!s.packs || !s.packs.length) { box.innerHTML = '<div class="muted">No pack list yet.</div>'; return; }
+  const loadedKey = s.server ? s.server.pack : null;
+  const playing = s.server && s.server.players > 0;
+  const canSwitch = s.mac_online && !playing && !s.switch_pending && !s.switch_cooldown_s && !busy;
+  for (const p of s.packs) {
+    const div = document.createElement("div");
+    div.className = "pack" + (p.key === loadedKey ? " loaded" : "");
+    const left = document.createElement("div");
+    const nm = document.createElement("div");
+    nm.className = "name";
+    nm.textContent = p.name;
+    if (p.key === loadedKey) { const t = document.createElement("span"); t.className = "tag"; t.textContent = "LOADED"; nm.appendChild(t); }
+    const info = document.createElement("div");
+    info.className = "muted";
+    info.textContent = [p.version, p.minecraft && `MC ${p.minecraft}`, p.loader].filter(Boolean).join(" · ");
+    left.append(nm, info);
+    const act = document.createElement("div");
+    act.className = "actions";
+    if (p.curseforge) {
+      const a = document.createElement("a");
+      a.className = "btn secondary"; a.href = p.curseforge; a.target = "_blank"; a.rel = "noopener";
+      a.textContent = "Get the pack";
+      act.appendChild(a);
+    }
+    if (p.key !== loadedKey) {
+      const b = document.createElement("button");
+      b.type = "button"; b.textContent = "Load this pack"; b.disabled = !canSwitch;
+      b.title = playing ? "Someone is playing" : s.switch_cooldown_s ? "Recently switched, wait a bit" : "";
+      b.onclick = () => control("load", p);
+      act.appendChild(b);
+    }
+    div.append(left, act);
+    box.appendChild(div);
+  }
+  const why = !s.mac_online ? "" : playing ? "Someone is playing, so packs can't be switched right now."
+    : s.switch_cooldown_s ? `Packs were just switched. You can switch again in ${Math.ceil(s.switch_cooldown_s / 60)} min.` : "";
+  if (why && !busy) show($("ctlmsg"), "wait", why);
+  else if (!busy && $("ctlmsg").classList.contains("wait")) $("ctlmsg").className = "msg";
+}
+
+async function refresh() {
+  try { render(await api("/api/status")); }
+  catch { $("state").textContent = "Can't reach the status service"; $("dot").className = "dot red"; }
+}
+
+async function follow(id, el, okPrefix) {
+  for (let i = 0; i < 90; i++) {
+    await new Promise((r) => setTimeout(r, i < 10 ? 3000 : 5000));
+    let j;
+    try { j = await api("/api/job?id=" + encodeURIComponent(id)); } catch { continue; }
+    if (j.state === "done") { show(el, "ok", j.message || "Done."); return true; }
+    if (j.state === "failed") { show(el, "err", j.message || "That didn't work."); return false; }
+    if (j.mac_online === false) { show(el, "wait", "The server computer is offline. Your request will go through when it's back."); }
+  }
+  show(el, "wait", "Still waiting. Check back in a few minutes.");
+}
+
+$("wl").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const el = $("wlmsg"), btn = $("wlbtn");
+  btn.disabled = true;
+  show(el, "wait", "Sending...");
+  try {
+    const d = await api("/api/whitelist", {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ name: $("name").value.trim(), code: $("code").value.trim() }),
+    });
+    if (!d.ok) { show(el, "err", d.error || "That didn't work."); return; }
+    show(el, "wait", d.message);
+    await follow(d.id, el);
+  } catch { show(el, "err", "Couldn't reach the server. Try again in a minute."); }
+  finally { btn.disabled = false; }
+});
+
+async function control(kind, pack) {
+  if (!confirm(`Load ${pack.name}? Whoever joins next will need this pack installed.`)) return;
+  const el = $("ctlmsg");
+  busy = true;
+  if (last) renderPacks(last);
+  show(el, "wait", "Sending...");
+  try {
+    const d = await api("/api/" + kind, {
+      method: "POST", headers: { "content-type": "application/json" },
+      body: JSON.stringify({ pack: pack.key }),
+    });
+    if (!d.ok) { show(el, "err", d.error || "That didn't work."); return; }
+    show(el, "wait", d.message);
+    await follow(d.id, el);
+  } catch { show(el, "err", "Couldn't reach the server. Try again in a minute."); }
+  finally { busy = false; refresh(); }
+}
+
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("addr").textContent); $("copy").textContent = "Copied"; }
+  catch { $("copy").textContent = "Select and copy"; }
+  setTimeout(() => ($("copy").textContent = "Copy"), 2000);
+};
+
+refresh();
+// Refresh only while the page is visible (saves battery and requests).
+setInterval(() => { if (!document.hidden) refresh(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+</script>
+</body>
+</html>
