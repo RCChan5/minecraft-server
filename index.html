@@ -199,7 +199,7 @@ function render(s) {
     // The Mac checks in every 15 s. No check-in = it lost internet or is off.
     dot.className = "dot red";
     st.textContent = "Host computer offline";
-    det.textContent = `The computer running the server lost its internet or is turned off. Last heard from ${s.reported_at ? ago(now - s.reported_at) : "a while ago"}. Nobody can join until it's back, and it comes back on its own.`;
+    det.textContent = `The computer running the server lost its internet or is turned off. Last heard from ${s.reported_at ? ago(now - s.reported_at) : "a while ago"}. Nobody can join until it's back.`;
   } else if (s.server.state === "off") {
     dot.className = "dot red";
     st.textContent = `Server down: ${s.server.name}`;
