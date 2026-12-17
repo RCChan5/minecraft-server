@@ -100,6 +100,7 @@
       <div>
         <div id="state" class="big">Checking...</div>
         <div id="detail" class="muted"></div>
+        <div id="note" class="muted" style="display:none; margin-top:6px; color: var(--amber)"></div>
       </div>
     </div>
   </section>
@@ -176,13 +177,33 @@ async function api(path, opts) {
   return d;
 }
 
+function ago(sec) {
+  if (sec < 90) return "about a minute ago";
+  if (sec < 3600) return `${Math.round(sec / 60)} minutes ago`;
+  const h = Math.round(sec / 3600);
+  return h === 1 ? "about an hour ago" : `${h} hours ago`;
+}
+const clock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+
 function render(s) {
   last = s;
-  const dot = $("dot"), st = $("state"), det = $("detail");
-  if (!s.mac_online || !s.server) {
+  const dot = $("dot"), st = $("state"), det = $("detail"), note = $("note");
+  const now = s.now || Math.floor(Date.now() / 1000);
+  const h = s.health || {};
+  const notes = [];
+  if (!s.server) {
     dot.className = "dot red";
-    st.textContent = "Server computer offline";
-    det.textContent = "The computer the server runs on isn't reachable right now. Try later.";
+    st.textContent = "Waiting for the host computer";
+    det.textContent = "It hasn't checked in yet.";
+  } else if (!s.mac_online) {
+    // The Mac checks in every 15 s. No check-in = it lost internet or is off.
+    dot.className = "dot red";
+    st.textContent = "Host computer offline";
+    det.textContent = `The computer running the server lost its internet or is turned off. Last heard from ${s.reported_at ? ago(now - s.reported_at) : "a while ago"}. Nobody can join until it's back, and it comes back on its own.`;
+  } else if (s.server.state === "off") {
+    dot.className = "dot red";
+    st.textContent = `Server down: ${s.server.name}`;
+    det.textContent = "The host computer is online, but the Minecraft server isn't running. It normally restarts by itself within a minute. If it stays like this, tell the owner.";
   } else {
     const srv = s.server;
     const [color, word, hint] = STATES[srv.state] || ["", srv.state, ""];
@@ -191,8 +212,20 @@ function render(s) {
     let d = hint;
     if (srv.state === "online") d = srv.players === 1 ? "1 player online" : `${srv.players} players online`;
     if (s.switch_pending) d = s.switch_pending.kind === "load" ? "Switching packs right now..." : "Stopping right now...";
+    if (h.tunnel === "down") {
+      dot.className = "dot red";
+      d = "The public address (playit tunnel) is down, so you can't join from outside the house right now.";
+    }
     det.textContent = d;
   }
+  if (h.last_crash && now - h.last_crash < 12 * 3600) {
+    notes.push(`The server crashed at ${clock(h.last_crash)}. It starts again on the next join.`);
+  }
+  if (h.last_outage && now - h.last_outage.to < 12 * 3600) {
+    notes.push(`The host computer lost internet from ${clock(h.last_outage.from)} to ${clock(h.last_outage.to)}.`);
+  }
+  note.textContent = notes.join(" ");
+  note.style.display = notes.length ? "block" : "none";
   renderPacks(s);
 }
 
